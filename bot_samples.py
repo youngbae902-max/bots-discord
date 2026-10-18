@@ -161,7 +161,7 @@ class GuruLayout(discord.ui.LayoutView):
             discord.ui.ActionRow(
                 discord.ui.Button(
                     label="Gerar Samples",
-                    emoji="🎵",
+                    emoji="<:emoji_9:1561335899957100555>",
                     style=discord.ButtonStyle.primary,
                     custom_id="guru_sampler:gerar"
                 )
@@ -230,7 +230,7 @@ async def registrar_pedido(interaction, quantidade):
             return
 
     embed = discord.Embed(
-        title="🎵 Novo pedido de samples",
+        title="<:emoji_9:1561335899957100555> Novo pedido de samples",
         color=discord.Color.green(),
         timestamp=datetime.now()
     )
@@ -298,7 +298,7 @@ class ConfirmacaoView(discord.ui.View):
 
             await interaction.user.send(
                 content=(
-                    f"🎵 **Seu pacote está pronto!**\n"
+                    f"<:emoji_9:1561335899957100555> **Seu pacote está pronto!**\n"
                     f"Quantidade: **{self.quantidade} samples**\n"
                     f"Valor simulado: **{dinheiro(self.quantidade * PRECO)}**\n"
                     "-# Nenhum pagamento real foi realizado."
