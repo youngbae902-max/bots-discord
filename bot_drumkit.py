@@ -162,11 +162,13 @@ class Components(discord.ui.LayoutView):
                 discord.ui.ActionRow(
                     BotaoEncomenda(
                         "PACK BÁSICO",
-                        discord.ButtonStyle.secondary
+                        discord.ButtonStyle.secondary,
+                        emoji="<:emoji_9:1561335899957100555>"
                     ),
                     BotaoEncomenda(
                         "PACK PREMIUM",
-                        discord.ButtonStyle.primary
+                        discord.ButtonStyle.primary,
+                        emoji="<:emoji_9:1561335899957100555>"
                     )
                 )
             )
