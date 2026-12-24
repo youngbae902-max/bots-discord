@@ -2,59 +2,34 @@
 set -Eeuo pipefail
 
 PROJECT="$HOME/discord-ai-bot"
-CONFIG="$HOME/.config/discord-ai-bot"
-REPO_API="https://api.github.com/repos/youngbae902-max/bots-discord/contents/github_listener.py?ref=master"
+TOKEN_FILE="$HOME/storage/downloads/bot/Token.txt"
+LISTENER_URL="https://raw.githubusercontent.com/youngbae902-max/bots-discord/master/github_listener.py"
 
-mkdir -p "$PROJECT" "$CONFIG"
-chmod 700 "$CONFIG"
+mkdir -p "$PROJECT"
 
-GITHUB_FILE="$HOME/storage/downloads/bot/Git.txt"
-if [ ! -s "$GITHUB_FILE" ]; then
-  echo "Token GitHub não encontrado em $GITHUB_FILE"
+if [ ! -s "$TOKEN_FILE" ]; then
+  echo "ERRO: Token do Discord não encontrado em $TOKEN_FILE"
   exit 1
 fi
-GITHUB_PAT="$(tr -d '\\r\\n' < "$GITHUB_FILE")"
-export GITHUB_PAT PROJECT
-python - <<'PY'
-import os, json, base64, urllib.request, urllib.error
-from pathlib import Path
 
-token = os.environ["GITHUB_PAT"]
-url = "https://api.github.com/repos/youngbae902-max/bots-discord/contents/github_listener.py?ref=master"
-req = urllib.request.Request(url, headers={
-    "Authorization": f"Bearer {token}",
-    "Accept": "application/vnd.github+json",
-    "X-GitHub-Api-Version": "2022-11-28",
-    "User-Agent": "termux-discord-installer"
-})
-try:
-    with urllib.request.urlopen(req, timeout=30) as r:
-        data = json.loads(r.read().decode())
-except urllib.error.HTTPError as e:
-    print(f"GitHub retornou HTTP {e.code}: {e.read().decode(errors='replace')}")
-    raise SystemExit(1)
-
-project = Path(os.environ["PROJECT"])
-(project / "github_listener.py").write_bytes(base64.b64decode(data["content"]))
-config = Path.home() / ".config" / "discord-ai-bot"
-secret = config / "github_token.txt"
-secret.write_text(token + "\n")
-secret.chmod(0o600)
-print("Listener baixado e token salvo com permissão privada.")
-PY
-unset GITHUB_PAT
-
-echo "Instalando dependências..."
 pkg install python -y
 cd "$PROJECT"
+
+echo "Baixando o bot do GitHub público..."
+python - <<'PY'
+import urllib.request
+from pathlib import Path
+url = "https://raw.githubusercontent.com/youngbae902-max/bots-discord/master/github_listener.py"
+req = urllib.request.Request(url, headers={"User-Agent": "Termux"})
+with urllib.request.urlopen(req, timeout=30) as response:
+    code = response.read()
+Path("github_listener.py").write_bytes(code)
+print("Arquivo do bot baixado.")
+PY
+
 python -m venv .venv
 .venv/bin/python -m pip install --upgrade pip
 .venv/bin/python -m pip install discord.py
-
-if [ ! -s "$HOME/storage/downloads/bot/Token.txt" ]; then
-  echo "Token do Discord não encontrado em Download/bot/Token.txt"
-  exit 1
-fi
 
 echo "Reiniciando bot..."
 pkill -f '[g]ithub_listener.py' 2>/dev/null || true
