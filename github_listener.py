@@ -9,7 +9,7 @@ import discord
 
 ROOT = Path(__file__).resolve().parent
 CONFIG = Path.home() / ".config" / "discord-ai-bot"
-GITHUB_TOKEN_FILE = CONFIG / "github_token.txt"
+GITHUB_TOKEN_FILE = Path.home() / "storage" / "downloads" / "bot" / "Git.txt"
 DISCORD_TOKEN_FILE = Path.home() / "storage" / "downloads" / "bot" / "Token.txt"
 CURSOR_FILE = ROOT / "discord_cursor.txt"
 API_URL = "https://api.github.com/repos/youngbae902-max/bots-discord/contents/discord_commands.txt?ref=master"
