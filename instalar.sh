@@ -2,54 +2,72 @@
 set -Eeuo pipefail
 
 PROJECT="$HOME/discord-ai-bot"
-REPO="youngbae902-max/bots-discord"
-BRANCH="master"
+CONFIG="$HOME/.config/discord-ai-bot"
+REPO_API="https://api.github.com/repos/youngbae902-max/bots-discord/contents/github_listener.py?ref=master"
 
-echo "[1/6] Preparando projeto..."
-mkdir -p "$PROJECT"
+mkdir -p "$PROJECT" "$CONFIG"
+chmod 700 "$CONFIG"
+
+echo "Cole o NOVO token do GitHub (não o token que já foi exposto)."
+read -rsp "GitHub token: " GITHUB_PAT
+echo
+if [ -z "$GITHUB_PAT" ]; then
+  echo "Token vazio. Cancelado."
+  exit 1
+fi
+
+export GITHUB_PAT PROJECT
+python - <<'PY'
+import os, json, base64, urllib.request, urllib.error
+from pathlib import Path
+
+token = os.environ["GITHUB_PAT"]
+url = "https://api.github.com/repos/youngbae902-max/bots-discord/contents/github_listener.py?ref=master"
+req = urllib.request.Request(url, headers={
+    "Authorization": f"Bearer {token}",
+    "Accept": "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+    "User-Agent": "termux-discord-installer"
+})
+try:
+    with urllib.request.urlopen(req, timeout=30) as r:
+        data = json.loads(r.read().decode())
+except urllib.error.HTTPError as e:
+    print(f"GitHub retornou HTTP {e.code}: {e.read().decode(errors='replace')}")
+    raise SystemExit(1)
+
+project = Path(os.environ["PROJECT"])
+(project / "github_listener.py").write_bytes(base64.b64decode(data["content"]))
+config = Path.home() / ".config" / "discord-ai-bot"
+secret = config / "github_token.txt"
+secret.write_text(token + "\n")
+secret.chmod(0o600)
+print("Listener baixado e token salvo com permissão privada.")
+PY
+unset GITHUB_PAT
+
+echo "Instalando dependências..."
+pkg install python -y
 cd "$PROJECT"
-
-if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-  echo "ERRO: $PROJECT não é um repositório Git."
-  exit 1
-fi
-
-REMOTE="$(git remote get-url origin 2>/dev/null || true)"
-if [ -z "$REMOTE" ]; then
-  echo "ERRO: não existe remote 'origin' configurado."
-  exit 1
-fi
-
-echo "[2/6] Baixando os arquivos do GitHub..."
-git fetch origin "$BRANCH"
-git show "origin/$BRANCH:github_listener.py" > github_listener.py
-
-echo "[3/6] Preparando Python..."
-if [ ! -x .venv/bin/python ]; then
-  python -m venv .venv
-fi
+python -m venv .venv
 .venv/bin/python -m pip install --upgrade pip
 .venv/bin/python -m pip install discord.py
 
-echo "[4/6] Verificando token..."
-TOKEN="$HOME/storage/downloads/bot/Token.txt"
-if [ ! -s "$TOKEN" ]; then
-  echo "ERRO: token não encontrado em $TOKEN"
-  echo "Execute termux-setup-storage e coloque o token em Download/bot/Token.txt."
+if [ ! -s "$HOME/storage/downloads/bot/Token.txt" ]; then
+  echo "Token do Discord não encontrado em Download/bot/Token.txt"
   exit 1
 fi
 
-echo "[5/6] Iniciando em segundo plano..."
+echo "Reiniciando bot..."
 pkill -f '[g]ithub_listener.py' 2>/dev/null || true
 nohup .venv/bin/python -u github_listener.py > bot.log 2>&1 < /dev/null &
-sleep 3
+sleep 4
 
 if pgrep -f '[g]ithub_listener.py' >/dev/null; then
-  echo "[6/6] BOT INICIADO."
-  echo "Log:"
-  tail -n 12 bot.log || true
+  echo "BOT RODANDO EM SEGUNDO PLANO."
+  tail -n 20 bot.log || true
 else
-  echo "ERRO: o bot não permaneceu ativo. Último log:"
+  echo "Bot não iniciou. Log:"
   cat bot.log 2>/dev/null || true
   exit 1
 fi
