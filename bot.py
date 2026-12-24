@@ -126,6 +126,61 @@ async def servidor(interaction: discord.Interaction):
         texto[:1900], ephemeral=True
     )
 
+
+# Ponte de pedidos via Issues do GitHub.
+import asyncio
+import json
+
+async def github(*args):
+    p = await asyncio.create_subprocess_exec(
+        "gh", *args, stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE
+    )
+    out, err = await p.communicate()
+    if p.returncode:
+        raise RuntimeError(err.decode())
+    return out.decode()
+
+async def ponte():
+    await bot.wait_until_ready()
+    repo = "youngbae902-max/bots-discord"
+    while not bot.is_closed():
+        try:
+            raw = await github("api", f"repos/{repo}/issues?state=open&creator=youngbae902-max&per_page=100")
+            for issue in json.loads(raw):
+                if issue.get("pull_request") or issue["title"] != "discord-bot":
+                    continue
+                if issue["user"]["login"] != "youngbae902-max":
+                    continue
+                n = str(issue["number"])
+                try:
+                    pedido = json.loads(issue["body"])
+                    if pedido.get("acao") != "enviar_mensagem":
+                        continue
+                    texto = pedido["mensagem"]
+                    enviado = False
+                    for guild in bot.guilds:
+                        for canal in guild.text_channels:
+                            if canal.permissions_for(guild.me).send_messages:
+                                await canal.send(texto, allowed_mentions=discord.AllowedMentions.none())
+                                await github("issue", "close", n, "--repo", repo, "--comment", f"Enviado em {canal.mention}.")
+                                enviado = True
+                                break
+                        if enviado:
+                            break
+                    if not enviado:
+                        print("Nenhum canal disponível para enviar.")
+                except Exception as e:
+                    print(f"Pedido {n}: {e}")
+        except Exception as e:
+            print(f"Ponte: {e}")
+        await asyncio.sleep(5)
+
+@bot.event
+async def on_connect():
+    if not getattr(bot, "_ponte", None):
+        bot._ponte = asyncio.create_task(ponte())
+
 if TOKEN == "COLOQUE_SEU_TOKEN_AQUI" or not TOKEN:
     print("Configure o token no arquivo .env")
 else:
