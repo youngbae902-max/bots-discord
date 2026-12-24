@@ -1,15 +1,12 @@
 import asyncio
 import base64
 import json
-import os
 import urllib.request
 import urllib.error
 from pathlib import Path
 import discord
 
 ROOT = Path(__file__).resolve().parent
-CONFIG = Path.home() / ".config" / "discord-ai-bot"
-GITHUB_TOKEN_FILE = Path.home() / "storage" / "downloads" / "bot" / "Git.txt"
 DISCORD_TOKEN_FILE = Path.home() / "storage" / "downloads" / "bot" / "Token.txt"
 CURSOR_FILE = ROOT / "discord_cursor.txt"
 API_URL = "https://api.github.com/repos/youngbae902-max/bots-discord/contents/discord_commands.txt?ref=master"
@@ -23,11 +20,9 @@ def read_secret(path):
     return value
 
 def fetch_commands():
-    token = read_secret(GITHUB_TOKEN_FILE)
     request = urllib.request.Request(
         API_URL,
         headers={
-            "Authorization": f"Bearer {token}",
             "Accept": "application/vnd.github+json",
             "X-GitHub-Api-Version": "2022-11-28",
             "User-Agent": "discord-command-listener"
@@ -51,21 +46,17 @@ async def process_commands():
     except Exception as exc:
         print(f"Falha ao consultar GitHub: {exc}", flush=True)
         return
-
     try:
         cursor = int(CURSOR_FILE.read_text().strip()) if CURSOR_FILE.exists() else 0
     except ValueError:
         cursor = 0
-
     if cursor > len(lines):
         cursor = 0
-
     for index in range(cursor, len(lines)):
         message = lines[index].strip()
         if not message or message.startswith("#"):
             CURSOR_FILE.write_text(str(index + 1))
             continue
-
         sent = False
         for guild in client.guilds:
             me = guild.me
@@ -81,11 +72,9 @@ async def process_commands():
                     print(f"Falha em #{channel.name}: {exc}", flush=True)
             if sent:
                 break
-
         if not sent:
             print("Nenhum canal com permissão de envio; vou tentar novamente.", flush=True)
             return
-
         CURSOR_FILE.write_text(str(index + 1))
 
 async def command_loop():
