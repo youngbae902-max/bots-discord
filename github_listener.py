@@ -60,18 +60,20 @@ async def process_commands():
         sent = False
         for guild in client.guilds:
             me = guild.me
-            for channel in guild.text_channels:
-                if me and not channel.permissions_for(me).send_messages:
-                    continue
-                try:
-                    await channel.send(message)
-                    print(f"Enviado em {guild.name}/#{channel.name}: {message[:100]}", flush=True)
-                    sent = True
-                    break
-                except discord.HTTPException as exc:
-                    print(f"Falha em #{channel.name}: {exc}", flush=True)
-            if sent:
+            channel = discord.utils.get(guild.text_channels, name="geral")
+            if channel is None:
+                print(f"Canal #geral não encontrado em {guild.name}.", flush=True)
+                continue
+            if me and not channel.permissions_for(me).send_messages:
+                print(f"Sem permissão para enviar em {guild.name}/#geral.", flush=True)
+                continue
+            try:
+                await channel.send(message)
+                print(f"Enviado em {guild.name}/#geral: {message[:100]}", flush=True)
+                sent = True
                 break
+            except discord.HTTPException as exc:
+                print(f"Falha em #{channel.name}: {exc}", flush=True)
         if not sent:
             print("Nenhum canal com permissão de envio; vou tentar novamente.", flush=True)
             return
