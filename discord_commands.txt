@@ -1,0 +1,1 @@
+# Adicione uma mensagem por linha. O bot envia linhas novas ao Discord.
