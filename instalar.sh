@@ -8,16 +8,12 @@ REPO_API="https://api.github.com/repos/youngbae902-max/bots-discord/contents/git
 mkdir -p "$PROJECT" "$CONFIG"
 chmod 700 "$CONFIG"
 
-if [ -z "${GITHUB_PAT:-}" ]; then
-  echo "Cole o NOVO token do GitHub (não o token que já foi exposto)."
-  read -rsp "GitHub token: " GITHUB_PAT
-  echo
-fi
-if [ -z "$GITHUB_PAT" ]; then
-  echo "Token vazio. Cancelado."
+GITHUB_FILE="$HOME/storage/downloads/bot/Git.txt"
+if [ ! -s "$GITHUB_FILE" ]; then
+  echo "Token GitHub não encontrado em $GITHUB_FILE"
   exit 1
 fi
-
+GITHUB_PAT="$(tr -d '\\r\\n' < "$GITHUB_FILE")"
 export GITHUB_PAT PROJECT
 python - <<'PY'
 import os, json, base64, urllib.request, urllib.error
