@@ -1,5 +1,4 @@
 import asyncio
-import base64
 import json
 import urllib.request
 import urllib.error
@@ -9,7 +8,7 @@ import discord
 ROOT = Path(__file__).resolve().parent
 DISCORD_TOKEN_FILE = Path.home() / "storage" / "downloads" / "bot" / "Token.txt"
 CURSOR_FILE = ROOT / "discord_cursor.txt"
-API_URL = "https://api.github.com/repos/youngbae902-max/bots-discord/contents/discord_commands.txt?ref=master"
+API_URL = "https://raw.githubusercontent.com/youngbae902-max/bots-discord/master/discord_commands.txt"
 
 def read_secret(path):
     if not path.is_file():
@@ -22,17 +21,11 @@ def read_secret(path):
 def fetch_commands():
     request = urllib.request.Request(
         API_URL,
-        headers={
-            "Accept": "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2022-11-28",
-            "User-Agent": "discord-command-listener"
-        }
+        headers={"User-Agent": "discord-command-listener"}
     )
     try:
         with urllib.request.urlopen(request, timeout=20) as response:
-            payload = json.loads(response.read().decode("utf-8"))
-        raw = base64.b64decode(payload["content"])
-        return raw.decode("utf-8-sig").splitlines()
+            return response.read().decode("utf-8-sig").splitlines()
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", "replace")
         raise RuntimeError(f"GitHub HTTP {exc.code}: {detail[:300]}") from exc
